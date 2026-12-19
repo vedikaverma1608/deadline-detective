@@ -1,0 +1,13 @@
+{
+  "name": "deadline-detective",
+  "version": "1.0.0",
+  "description": "Deadline Detective - Collects assignment deadlines, exam dates, project updates, college announcements, and attendance to generate a prioritized action plan.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

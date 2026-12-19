@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadline Detective — Academic Action Plan & Attendance Guardian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.3-4.3" />
+            <path d="M11 8v3l2 1.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>Deadline Detective</h1>
+          <p class="subtitle">Collects deadlines, exams, projects, notices &amp; attendance into one prioritized plan</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="aiStatusBtn" class="pill-btn" type="button" title="Configure optional Gemini API key">
+          <span class="status-dot"></span>
+          <span id="aiStatusText">Smart Parser</span>
+        </button>
+        <button id="quickAddBtn" class="btn btn-secondary" type="button">+ Quick Add</button>
+        <button id="resetBtn" class="btn btn-ghost" type="button">Reset Demo</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Overview metrics">
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-label">Due Today / Overdue</div>
+        <div class="kpi-value" id="kpiDueToday">0</div>
+        <div class="kpi-sub">Immediate focus items</div>
+      </div>
+      <div class="kpi-card kpi-primary">
+        <div class="kpi-label">Active Deadlines</div>
+        <div class="kpi-value" id="kpiActive">0</div>
+        <div class="kpi-sub">Pending tasks &amp; notices</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Upcoming Exams</div>
+        <div class="kpi-value" id="kpiExams">0</div>
+        <div class="kpi-sub">Tests, quizzes &amp; mid-sems</div>
+      </div>
+      <div class="kpi-card kpi-emerald">
+        <div class="kpi-label">Attendance Alerts</div>
+        <div class="kpi-value" id="kpiAttendance">0</div>
+        <div class="kpi-sub">Subjects below 75% target</div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Left Column: Ingestion + Attendance -->
+      <div class="left-col">
+        <section class="panel ingest-panel">
+          <div class="panel-header">
+            <div>
+              <h2>1. Drop Messy Updates</h2>
+              <p>Paste WhatsApp chats, LMS notices, emails, or upload <code>.txt</code> / <code>.csv</code></p>
+            </div>
+            <button id="sampleBtn" class="btn btn-xs btn-secondary" type="button">Load Sample Chaos</button>
+          </div>
+
+          <div id="dropZone" class="drop-zone">
+            <textarea
+              id="feedInput"
+              rows="6"
+              placeholder="Paste anything here, e.g.:
+• OS Mid-Sem Exam on Dec 22 at 9:30 AM (Hall B-204)
+• Submit CN Lab 5 tomorrow 11:59 PM
+• Capstone Project Sprint 2 demo on Friday 4 PM
+• DBMS attendance: 17/25
+• Notice: Winter Hackathon registration closes Dec 24"
+            ></textarea>
+            <div class="drop-footer">
+              <label class="file-upload-label">
+                <input id="fileInput" type="file" accept=".txt,.csv,.md,.json" hidden />
+                <span>📎 Upload .txt / .csv</span>
+              </label>
+              <button id="analyzeBtn" class="btn btn-primary" type="button">
+                <span id="analyzeBtnText">Detect &amp; Prioritize</span>
+              </button>
+            </div>
+          </div>
+          <div id="ingestToast" class="toast hidden" role="status"></div>
+        </section>
+
+        <section class="panel attendance-panel">
+          <div class="panel-header">
+            <div>
+              <h2>2. Attendance Guardian</h2>
+              <p>75% minimum tracker with safe-to-skip &amp; recovery math</p>
+            </div>
+          </div>
+
+          <div id="attendanceList" class="attendance-list"></div>
+
+          <form id="attendanceForm" class="inline-form">
+            <input type="text" id="attSubject" placeholder="Subject (e.g. ML)" required />
+            <input type="number" id="attAttended" placeholder="Attended" min="0" required />
+            <input type="number" id="attTotal" placeholder="Total" min="1" required />
+            <button class="btn btn-secondary" type="submit">Add</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Prioritized Action Plan -->
+      <section class="panel plan-panel">
+        <div class="panel-header plan-header">
+          <div>
+            <h2>3. Prioritized Action Plan</h2>
+            <p>Ranked automatically by urgency, exam weight, and attendance risk</p>
+          </div>
+          <div class="search-wrap">
+            <input id="searchInput" type="search" placeholder="Search course or task..." />
+          </div>
+        </div>
+
+        <div class="filter-bar" id="filterBar" role="tablist">
+          <button class="chip active" data-filter="all" type="button">All Active</button>
+          <button class="chip" data-filter="today" type="button">Do Today</button>
+          <button class="chip" data-filter="week" type="button">This Week</button>
+          <button class="chip" data-filter="exam" type="button">Exams</button>
+          <button class="chip" data-filter="assignment" type="button">Assignments</button>
+          <button class="chip" data-filter="project" type="button">Projects</button>
+          <button class="chip" data-filter="announcement" type="button">Notices</button>
+          <button class="chip" data-filter="completed" type="button">Completed</button>
+        </div>
+
+        <div id="actionPlanList" class="plan-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Quick Add Modal -->
+  <div id="quickAddModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="quickAddTitle">Add Deadline or Update</h3>
+        <button class="icon-close" data-close="quickAddModal" type="button">&times;</button>
+      </div>
+      <form id="quickAddForm" class="modal-form">
+        <label>
+          <span>Title</span>
+          <input id="qaTitle" type="text" placeholder="e.g. Submit OS Lab 4" required />
+        </label>
+        <div class="form-row">
+          <label>
+            <span>Category</span>
+            <select id="qaCategory">
+              <option value="assignment">Assignment</option>
+              <option value="exam">Exam</option>
+              <option value="project">Project</option>
+              <option value="announcement">Announcement</option>
+            </select>
+          </label>
+          <label>
+            <span>Course</span>
+            <input id="qaCourse" type="text" placeholder="e.g. OS, DBMS" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Due Date</span>
+            <input id="qaDate" type="date" />
+          </label>
+          <label>
+            <span>Time (optional)</span>
+            <input id="qaTime" type="text" placeholder="e.g. 11:59 PM" />
+          </label>
+        </div>
+        <label>
+          <span>Notes</span>
+          <input id="qaNotes" type="text" placeholder="Venue, submission link, or deliverables" />
+        </label>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" data-close="quickAddModal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add to Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Modal -->
+  <div id="aiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="aiModalTitle">AI Extraction Settings</h3>
+        <button class="icon-close" data-close="aiModal" type="button">&times;</button>
+      </div>
+      <form id="aiForm" class="modal-form">
+        <p class="modal-desc">
+          Deadline Detective works out-of-the-box with its built-in Smart Parser. Optionally add a
+          <strong>Gemini API Key</strong> to enable Gemini 2.5 Flash extraction for unstructured paragraphs.
+        </p>
+        <label>
+          <span>Gemini API Key (saved in this browser)</span>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." />
+        </label>
+        <div class="modal-actions">
+          <button id="clearKeyBtn" class="btn btn-ghost" type="button">Clear Key</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
